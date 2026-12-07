@@ -21,6 +21,7 @@ app/
   sections.js      — 29 PCA section definitions
   fields.js        — property data form field specs
   boilerplate.js   — ASTM red-text defaults for all 29 sections
+  import.js        — reads a partly-filled .docx and returns the text under each section
   report.js        — Word document layout and section assembly
   export.js        — builds the .docx Blob from report parts
   frontmatter.js   — cover letter, exec summary, and Section 1-2 boilerplate
@@ -232,6 +233,18 @@ const OUTLINE = [
 ```
 
 String entries (`"3.2.1"`) go through `sectionBlock(id, heading, level, intro)` which builds the three-paragraph structure (description → Survey Condition and Analysis → Recommendations) by looking up boilerplate from `SECTION_DEFAULTS` and notes from the item map.
+
+---
+
+## Importing a Word Draft (`import.js`)
+
+Someone can start the report in Word before the site visit; the app can load that file so the assessor continues it on site.
+
+- **Where:** home screen → *Start from a Word draft (.docx)* (creates a new assessment), or More → *Import a Word draft into this assessment*.
+- **How it works:** `parseDocx()` unzips `word/document.xml` (own minimal zip reader + `DecompressionStream`, no library), finds each section by its heading (numbered `3.2.4 Paving…` or title only, so Word auto-numbering works), and files the paragraphs under *description*, *Survey Condition and Analysis* and *Recommendations*. Tables, the TOC, grey `[placeholders]`, section intros and tracked deletions are ignored.
+- **Boilerplate:** text matching the app's `SECTION_DEFAULTS` is dropped (the app prints it again on export). If the author wrote their own wording instead, `job.suppressBp["<id>:<desc|cond|rec>"]` is set so `report.js` does not print the red default on top of it.
+- **Result:** ordinary note items flagged `imported: true` (tagged "From Word draft" in the list). Importing again replaces earlier imported notes and leaves notes typed in the app alone. Recommendation lines are tiered from "Immediate/Short-Term/Long-Term Needs:" markers (default Short-Term).
+- **Not imported:** cover letter, property data, Sections 1–2, photos, and the HVAC table. Multiple description paragraphs become one paragraph again on export.
 
 ---
 

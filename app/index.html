@@ -76,6 +76,10 @@
   <input id="jobaddr1" type="text" placeholder="Street address (e.g. 2501 Windy Hill Road SE)">
   <input id="jobaddr2" type="text" placeholder="City, State Zip (e.g. Marietta, GA 30067)">
   <button id="startjob" class="block">Start new assessment</button>
+  <div class="hint" style="margin-top:14px">Or pick up a Word draft someone already started:</div>
+  <label class="btn alt block">Start from a Word draft (.docx)
+    <input id="importnew" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+  </label>
 </div>
 
 <div id="main" class="pad" hidden>
@@ -156,6 +160,9 @@
       <input id="apikey" type="password" placeholder="sk-ant-api03-..." style="width:100%;box-sizing:border-box;padding:10px;margin:6px 0;border:1px solid #bbb;border-radius:8px;font-family:monospace;font-size:13px">
       <button id="savekey" class="alt block">Save key</button>
     </details>
+    <label class="btn alt block" style="margin-top:14px">Import a Word draft into this assessment
+      <input id="importdoc" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    </label>
     <button id="backup" class="alt block" style="margin-top:14px">Save a backup file</button>
     <label class="btn alt block">Restore from backup file
       <input id="restore" type="file" accept="application/json,.json" hidden>

@@ -4,6 +4,7 @@ import { buildReport } from "./export.js";
 import { attachPlaceSearch } from "./places.js";
 import { GROUPS } from "./fields.js";
 import { splitNote, parseHvacUnits } from "./ai.js";
+import { parseDocx } from "./import.js";
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -259,6 +260,10 @@ const noteTypeOf = it => it.noteType || "description";
 
 function noteTag(it) {
   const t = noteTypeOf(it);
+  if (it.imported) return noteTagBase(it, t) + "  |  From Word draft";
+  return noteTagBase(it, t);
+}
+function noteTagBase(it, t) {
   if (t === "condition") return "Condition";
   if (t === "rec") {
     const tier = it.tier === "immediate" ? "Immediate" : it.tier === "long" ? "Long-Term" : "Short-Term";
@@ -421,6 +426,64 @@ $("restore").onchange = async e => {
     }
     openJob(data.job.id);
   } catch (err) { alert("Could not restore that file: " + err.message); }
+};
+
+// ---------- import a partly-filled Word draft ----------
+// Notes found in the .docx become normal notes (flagged `imported`), so they can be edited, moved or deleted like any other.
+// Importing the same file again replaces the earlier imported notes and leaves everything typed in the app alone.
+async function importDraft(file, target) {
+  const parsed = await parseDocx(await file.arrayBuffer());
+  const ids = Object.keys(parsed.sections);
+  if (!parsed.total) {
+    alert("No section text was found in that file. It needs the report headings (e.g. Topography, Storm Water Drainage) with text under them.");
+    return false;
+  }
+  const lines = SECTIONS.filter(s => parsed.sections[s.id]).map(s => {
+    const x = parsed.sections[s.id];
+    return `${sectionLabel(s.id)}: ${x.desc.length + x.cond.length + x.rec.length}`;
+  });
+  const existing = (await db.jobItems(target.id)).filter(i => i.imported);
+  const msg = `Found ${parsed.total} note${parsed.total === 1 ? "" : "s"} in ${ids.length} section${ids.length === 1 ? "" : "s"}:\n\n${lines.join("\n")}`
+    + (existing.length ? `\n\nThis replaces the ${existing.length} note${existing.length === 1 ? "" : "s"} imported earlier. Notes you typed in the app are kept.` : "")
+    + "\n\nImport?";
+  if (!confirm(msg)) return false;
+  for (const it of existing) await db.deleteItem(it.id);
+  let ts = Date.now();
+  const make = (sectionId, noteType, transcript, tier) =>
+    db.putItem({ id: db.uid(), jobId: target.id, ts: ts++, kind: "note", sectionId, caption: "", transcript, photo: null, noteType, tier, imported: true });
+  for (const s of SECTIONS) {
+    const x = parsed.sections[s.id];
+    if (!x) continue;
+    for (const t of x.desc) await make(s.id, "description", t);
+    for (const t of x.cond) await make(s.id, "condition", t);
+    for (const r of x.rec) await make(s.id, "rec", r.text, r.tier);
+  }
+  const prev = { ...(target.suppressBp || {}) };
+  for (const k of Object.keys(prev)) if (k.endsWith(":desc") || k.endsWith(":cond") || k.endsWith(":rec")) delete prev[k];
+  target.suppressBp = { ...prev, ...parsed.suppress };
+  await db.putJob(target);
+  return true;
+}
+
+$("importnew").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try {
+    const guess = f.name.replace(/\.docx$/i, "").replace(/^PCA\s*Survey\s*[-–]\s*/i, "").replace(/\s*\(\d+\)\s*$/, "").trim();
+    const name = prompt("Property name for this assessment:", guess);
+    if (name === null) return;
+    const j = await db.newJob(name.trim() || guess);
+    if (await importDraft(f, j)) openJob(j.id);
+    else await db.deleteJob(j.id);
+  } catch (err) { alert("Could not import that file: " + err.message); }
+};
+
+$("importdoc").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !job) return;
+  try {
+    if (await importDraft(f, job)) { dirty(); await load(); $("status").textContent = "Word draft imported."; }
+  } catch (err) { alert("Could not import that file: " + err.message); }
 };
 
 // ---------- HVAC table ----------
@@ -623,7 +686,7 @@ $("genhvac").onclick = async () => {
 
 // ---------- start ----------
 // Shown under More so you can tell which build the phone is running. Keep in step with CACHE in sw.js.
-const VERSION = "v25: incomplete boilerplate … marker system, topography fix, GitHub Pages deploy";
+const VERSION = "v26: import a partly-filled Word draft";
 $("version").textContent = "App version: " + VERSION;
 
 async function init() {
