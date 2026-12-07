@@ -105,7 +105,9 @@ export function reportParts(job, items, logo) {
   // A report subsection: description, Survey Condition and Analysis, Recommendations.
   function sectionBlock(id, heading, level, intro) {
     const notes = notesBy.get(id) || [];
-    const bp = B.SECTION_DEFAULTS[id] || {};
+    // Imported Word drafts can replace a red default with the author's own wording (job.suppressBp includes "3.2.4:desc").
+    const bp = { ...(B.SECTION_DEFAULTS[id] || {}) };
+    for (const part of ["desc", "cond", "rec"]) if ((job.suppressBp || []).includes(`${id}:${part}`)) delete bp[part];
     const out = [];
     if (heading) out.push(sub(heading, level));
     if (intro) out.push(P(intro));

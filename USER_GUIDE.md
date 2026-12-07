@@ -31,6 +31,15 @@ The AI button requires an Anthropic API key.
 
 ---
 
+### Starting from a Word draft someone else began
+If a partner has already filled in part of the Word template:
+1. On the home screen tap **Start from a Word draft (.docx)** and pick the file (or, inside an existing job, **More → Import a Word draft into this assessment**).
+2. Check the list of sections and note counts, then tap OK.
+3. Their text appears as notes tagged *From Word draft*. Edit, move or delete them like any other note, then add your field notes on top.
+4. If the partner sends an updated file, import it again: earlier imported notes are replaced, notes you typed yourself are kept.
+
+---
+
 ## 3. Capturing Field Notes
 
 This is the core workflow. You can dictate or type for any section of the report.

@@ -81,6 +81,10 @@
     <input id="joincode" type="text" placeholder="6-letter share code" maxlength="6" style="flex:1;text-transform:uppercase;letter-spacing:2px;font-family:monospace;padding:12px;border:1px solid #bbb;border-radius:8px">
     <button id="joinjob" class="alt" style="width:auto;padding:14px 16px">Join</button>
   </div>
+  <div class="hint" style="margin-top:14px">Or pick up a Word draft someone already started:</div>
+  <label class="btn alt block">Start from a Word draft (.docx)
+    <input id="importnew" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+  </label>
 </div>
 
 <div id="main" class="pad" hidden>
@@ -165,6 +169,9 @@
       <input id="apikey" type="password" placeholder="sk-ant-api03-..." style="width:100%;box-sizing:border-box;padding:10px;margin:6px 0;border:1px solid #bbb;border-radius:8px;font-family:monospace;font-size:13px">
       <button id="savekey" class="alt block">Save key</button>
     </details>
+    <label class="btn alt block" style="margin-top:14px">Import a Word draft into this assessment
+      <input id="importdoc" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+    </label>
     <button id="backup" class="alt block" style="margin-top:14px">Save a backup file</button>
     <label class="btn alt block">Restore from backup file
       <input id="restore" type="file" accept="application/json,.json" hidden>
